@@ -141,8 +141,13 @@ export const clearFailoverSource = (epKey) => {
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
+/** True in the Android app, where src/android/bridge.js provides window.electron. */
+export const isAndroid =
+  typeof window !== "undefined" && !!window.electron?.isAndroid;
+
 /** True when running inside Electron (contextBridge exposed). */
-export const isElectron = typeof window !== "undefined" && !!window.electron;
+export const isElectron =
+  typeof window !== "undefined" && !!window.electron && !isAndroid;
 
 /** Format a byte count into a human-readable string. */
 export function formatBytes(bytes) {

@@ -34,6 +34,8 @@ import SearchModal from "./components/SearchModal";
 import SetupScreen from "./components/SetupScreen";
 import CloseConfirmModal from "./components/CloseConfirmModal";
 import UpdateModal from "./components/UpdateModal";
+import { useTvRemote } from "./utils/useTvRemote";
+import { dismissActiveOverlay } from "./utils/gamepadSpatialNav";
 import { useGamepadNav } from "./utils/useGamepadNav";
 
 // Lazy-loaded pages: each chunk is only downloaded when the user first visits
@@ -734,6 +736,27 @@ export default function App() {
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [navigateBack]);
+
+  // ── Android back button (dispatched by src/android/bridge.js) ────────────
+  // preventDefault() = handled here; otherwise the app goes to the background.
+  useEffect(() => {
+    const handler = (e) => {
+      const tvPlayer = window.electron?.tvPlayer;
+      if (tvPlayer?.isFullscreen()) tvPlayer.exit();
+      else if (showSearch) setShowSearch(false);
+      else if (showUpdateModal) setShowUpdateModal(false);
+      else if (dismissActiveOverlay()) {
+        // closed whichever modal was open
+      }
+      else if (navStack.length > 0) navigateBack();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("streambert:android-back", handler);
+    return () => window.removeEventListener("streambert:android-back", handler);
+  }, [showSearch, showUpdateModal, navStack, navigateBack]);
+
+  useTvRemote();
 
   // ── Controller / gamepad navigation ─────────────────────────────────────
   const [gamepadEnabled, setGamepadEnabled] = useState(

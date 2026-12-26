@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.skirmish_uk.streambert",
+  "appName": "Streambert",
+  "webDir": "dist-android",
+  "backgroundColor": "#0a0a0a",
+  "android": { "path": "android" }
+}

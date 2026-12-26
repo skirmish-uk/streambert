@@ -1,0 +1,87 @@
+name: Android release
+# Merges the latest upstream code, builds a signed APK and publishes it as a
+# release. The Android app updates itself from these releases.
+#
+# Repository secrets:
+#   ANDROID_KEYSTORE_B64       base64 of the signing keystore
+#   ANDROID_KEYSTORE_PASSWORD  its password (key alias: streambert)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+
+permissions:
+  contents: write
+
+concurrency: android-release
+
+jobs:
+  release:
+    if: github.repository != 'truelockmc/streambert'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ANDROID_UPDATE_REPO: ${{ github.repository }}
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Fails (and GitHub notifies you) if upstream conflicts with this fork.
+      - name: Merge upstream
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags https://github.com/truelockmc/streambert main
+          git merge --no-edit FETCH_HEAD
+          echo "UPSTREAM=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
+
+      - name: Work out version
+        id: version
+        run: |
+          tag="android-$(jq -r .version package.json)-b$(git rev-list --count HEAD)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already published"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.build
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        if: steps.version.outputs.build
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Build
+        if: steps.version.outputs.build
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          STREAMBERT_SIGNING: ${{ runner.temp }}/signing.properties
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "::error::ANDROID_KEYSTORE_B64 is not set"; exit 1; }
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=streambert\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > "$STREAMBERT_SIGNING"
+          npm ci
+          npm run dist:apk
+
+      - name: Publish
+        if: steps.version.outputs.build
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk streambert.apk
+          gh release create "$TAG" streambert.apk --target "$GITHUB_SHA" --title "$TAG" \
+            --notes "Built from upstream truelockmc/streambert@$UPSTREAM"

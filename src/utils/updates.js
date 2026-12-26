@@ -6,10 +6,15 @@
 export const GITHUB_REPO = "truelockmc/streambert";
 export const CODEBERG_REPO = "truelockmc/streambert";
 
+import { isAndroid } from "./storage";
+
+// Fork whose releases carry the signed APK (set at build time, see vite.config.js)
+const ANDROID_REPO = __ANDROID_UPDATE_REPO__;
+
 // ── Source registry ───────────────────────────────────────────────────────────
 // Each entry just describes *where* to fetch from and how to build the
 // "view release" URL. The actual fetch/parse/compare code below is shared.
-export const UPDATE_SOURCES = {
+const DESKTOP_SOURCES = {
   github: {
     id: "github",
     label: "GitHub",
@@ -25,6 +30,22 @@ export const UPDATE_SOURCES = {
     fallbackUrl: `https://codeberg.org/${CODEBERG_REPO}/releases`,
   },
 };
+
+export const UPDATE_SOURCES = isAndroid
+  ? {
+      github: {
+        id: "github",
+        label: "GitHub",
+        apiUrl: `https://api.github.com/repos/${ANDROID_REPO}/releases?per_page=10`,
+        headers: { Accept: "application/vnd.github+json" },
+        fallbackUrl: `https://github.com/${ANDROID_REPO}/releases`,
+      },
+    }
+  : DESKTOP_SOURCES;
+
+// Android releases are tagged "android-<version>-b<build>"; only the build
+// number decides which one is newer.
+const androidBuild = (v) => Number(/-b(\d+)$/.exec(v || "")?.[1] ?? 0);
 
 export const DEFAULT_UPDATE_SOURCE = "github";
 
@@ -72,11 +93,16 @@ export async function checkForUpdates(source = DEFAULT_UPDATE_SOURCE) {
 
   // Skip pre-releases and drafts, only consider stable published releases
   const data = Array.isArray(releases)
-    ? releases.find((r) => !r.prerelease && !r.draft)
+    ? releases.find(
+        (r) =>
+          !r.prerelease &&
+          !r.draft &&
+          (!isAndroid || androidBuild(r.tag_name) > 0),
+      )
     : null;
   if (!data) throw new Error(`No stable release found on ${cfg.label}`);
 
-  const latestRaw = (data.tag_name || "").replace(/^v/i, "");
+  const latestRaw = (data.tag_name || "").replace(/^(v|android-)/i, "");
   const latestParts = normaliseVersion(latestRaw);
   const currentParts = normaliseVersion(currentVersion);
   const url = data.html_url || cfg.fallbackUrl;
@@ -86,7 +112,8 @@ export async function checkForUpdates(source = DEFAULT_UPDATE_SOURCE) {
   for (const asset of data.assets || []) {
     const name = (asset.name || "").toLowerCase();
     const downloadUrl = asset.browser_download_url;
-    if (name.endsWith(".appimage")) assets.appimage = downloadUrl;
+    if (name.endsWith(".apk")) assets.apk = downloadUrl;
+    else if (name.endsWith(".appimage")) assets.appimage = downloadUrl;
     else if (name.endsWith(".deb")) assets.deb = downloadUrl;
     else if (name.endsWith(".exe")) assets.exe = downloadUrl;
     else if (name.endsWith(".pacman")) assets.pacman = downloadUrl;
@@ -101,7 +128,9 @@ export async function checkForUpdates(source = DEFAULT_UPDATE_SOURCE) {
     url,
     changelog: data.body || "",
     assets,
-    hasUpdate: latestRaw !== "" && semverGt(latestParts, currentParts),
+    hasUpdate: isAndroid
+      ? androidBuild(latestRaw) > androidBuild(currentVersion)
+      : latestRaw !== "" && semverGt(latestParts, currentParts),
   };
 }
 

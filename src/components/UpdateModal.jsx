@@ -507,6 +507,7 @@ export default function UpdateModal({
 
   const formatLabel =
     {
+      apk: "Android app",
       appimage: "AppImage",
       deb: ".deb package",
       pacman: ".pacman (Arch)",
@@ -518,6 +519,7 @@ export default function UpdateModal({
 
   return (
     <div
+      className="update-overlay"
       onClick={busy ? undefined : handleCancel}
       style={{
         position: "fixed",

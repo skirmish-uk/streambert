@@ -19,9 +19,15 @@
     "dist:arch": "cross-env ELECTRON_DIST=1 vite build && electron-builder --linux pacman --publish never",
     "dist:appimage": "cross-env ELECTRON_DIST=1 vite build && electron-builder --linux AppImage --publish never",
     "dist:win": "cross-env ELECTRON_DIST=1 vite build && electron-builder --win --publish never",
+    "android:web": "node scripts/patch-capacitor.mjs && vite build --mode android && cap sync android",
+    "dist:apk": "npm run android:web && cd android && ./gradlew assembleRelease",
     "dist:mac": "cross-env ELECTRON_DIST=1 vite build && electron-builder --mac --universal --publish never"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/browser": "^9.0.3",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "approve": "^0.0.12",
     "hls.js": "1.5.17",
     "i18next": "^25.0.0",

@@ -1182,6 +1182,15 @@ function BackupRestoreSection({ onRestored }) {
       exportedAt: new Date().toISOString(),
       data: collectBackupData(),
     };
+    if (window.electron?.saveTextFile) {
+      window.electron
+        .saveTextFile(
+          `streambert-backup-${new Date().toISOString().slice(0, 10)}.json`,
+          JSON.stringify(backup, null, 2),
+        )
+        .catch(() => {});
+      return;
+    }
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
       type: "application/json",
     });
@@ -3682,7 +3691,7 @@ export default function SettingsPage({
 
   const handleResetApp = async () => {
     setShowResetConfirm(false);
-    if (isElectron) await window.electron.resetApp();
+    await window.electron?.resetApp?.();
     storage.clearAll();
     // Clear non-prefixed localStorage caches
     for (const key of Object.keys(localStorage)) {

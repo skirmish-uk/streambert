@@ -1,3 +1,5 @@
+import { isAndroid } from "./storage";
+
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const IMG_BASE = "https://image.tmdb.org/t/p";
 
@@ -133,7 +135,7 @@ export const tmdbFetch = async (path, apiKey) => {
 //                   (default Electron UA minus the "Electron/x.y.z" and app
 //                   tokens). Omit/false = Electron's untouched default UA.
 //
-export const PLAYER_SOURCES = [
+const ALL_PLAYER_SOURCES = [
   {
     id: "vidsrc",
     label: "VidSrc",
@@ -295,6 +297,12 @@ export const PLAYER_SOURCES = [
     tvUrl: (_id, _season, _ep) => "https://hianime.at",
   },
 ];
+
+// Aether refuses to be embedded in a frame, which is how the Android app plays
+// sources, so it is left out there.
+export const PLAYER_SOURCES = isAndroid
+  ? ALL_PLAYER_SOURCES.filter((s) => s.id !== "aether")
+  : ALL_PLAYER_SOURCES;
 
 // Sources that require a transparent webRequest intercept to load properly
 export const NEEDS_INTERCEPT = ["vidsrc", "devideosrc", "frembed", "kinohub"];

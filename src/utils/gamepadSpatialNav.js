@@ -17,6 +17,7 @@ const FOCUSABLE_SELECTOR = [
   "input:not([disabled])",
   "select:not([disabled])",
   "textarea:not([disabled])",
+  "[data-tv-player]", // the player on Android TV
 ].join(",");
 
 const FOCUS_CLASS = "gamepad-focused";

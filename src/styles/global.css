@@ -4057,3 +4057,126 @@ html[data-win-titlebar][data-maximized] .main {
 .episode-check-item:hover {
     color: var(--text) !important;
 }
+
+/* ── Android app ────────────────────────────────────────────────────────── */
+html[data-android] {
+    -webkit-tap-highlight-color: transparent;
+}
+
+html[data-android] .main {
+    height: 100%;
+}
+
+html[data-android] #root > div {
+    height: 100%;
+}
+
+/* No hover on touch: keep the player controls visible */
+html[data-android] .player-wrap .player-overlay-btn,
+html[data-android] .player-wrap .player-overlay-group {
+    opacity: 0.85;
+}
+
+/* Download and pop-out player are desktop-only */
+html[data-android] .player-wrap > .player-overlay-btn,
+html[data-android] .player-overlay-group > .player-overlay-btn:last-child {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    html[data-android] {
+        --sidebar: 0px;
+    }
+
+    /* Sidebar becomes a bottom bar */
+    html[data-android] .sidebar {
+        top: auto;
+        right: 0;
+        width: 100%;
+        height: 56px;
+        flex-direction: row;
+        justify-content: space-around;
+        padding: 0 8px;
+        border-right: none;
+        border-top: 1px solid var(--border);
+    }
+
+    html[data-android] .sidebar-logo,
+    html[data-android] .sidebar-sep,
+    html[data-android] .sidebar-saved,
+    html[data-android] .sidebar-btn .tooltip {
+        display: none;
+    }
+
+    html[data-android] .sidebar-bottom {
+        margin: 0;
+    }
+
+    html[data-android] .main {
+        height: calc(100% - 56px);
+    }
+
+    html[data-android] :is(.section, .carousel-section, .library-section) {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    html[data-android] .library-header {
+        padding: 24px 16px 0;
+    }
+
+    html[data-android] .hero-content {
+        padding: 24px 16px;
+    }
+
+    html[data-android] :is(.hero-title, .detail-title) {
+        font-size: 44px;
+    }
+
+    html[data-android] .detail-content {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 20px;
+        padding: 24px 16px;
+    }
+
+    html[data-android] .detail-info {
+        flex: none;
+    }
+
+    html[data-android] .detail-poster {
+        width: 130px;
+    }
+
+    html[data-android] .apikey-box {
+        padding: 32px 20px;
+    }
+
+    /* Settings sets its page padding inline */
+    html[data-android] .main [style*="48px"] {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+
+    html[data-android] .player-overlay-btn {
+        padding: 5px 8px;
+        font-size: 11px;
+    }
+}
+
+/* TV: the remote cannot scroll past a small player, so it fills the screen */
+html[data-tv-fullscreen] .player-wrap {
+    position: fixed !important;
+    inset: 0;
+    z-index: 9999;
+    border: none;
+    border-radius: 0;
+}
+
+html[data-tv-fullscreen] .player-wrap .player-overlay-group {
+    display: none;
+}
+
+html[data-tv] .player-wrap:has(> .gamepad-focused) {
+    outline: 3px solid var(--red);
+}
