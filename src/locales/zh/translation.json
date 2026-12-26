@@ -755,7 +755,10 @@
       "recommended": "",
       "trendingMovies": "",
       "trendingTV": "",
-      "topRated": ""
+      "topRated": "",
+      "genreMovies": "{{genre}}电影",
+      "genreTV": "{{genre}}剧集",
+      "more": "更多{{title}}"
     },
     "offline": {
       "title": "",

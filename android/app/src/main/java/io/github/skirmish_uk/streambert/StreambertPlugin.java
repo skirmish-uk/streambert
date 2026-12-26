@@ -12,7 +12,6 @@ import android.provider.Settings;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
-import android.view.inputmethod.InputMethodManager;
 import androidx.activity.result.ActivityResult;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
@@ -57,10 +56,8 @@ public class StreambertPlugin extends Plugin {
             if (remote != null && action.equals("pointer")) remote.togglePointer();
             if (remote != null && action.equals("tap")) remote.tapCenter();
             if (remote != null && action.equals("hint")) remote.showHint();
-            if (action.equals("keyboard")) {
-                InputMethodManager keyboard = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-                getBridge().getWebView().requestFocus();
-                keyboard.showSoftInput(getBridge().getWebView(), InputMethodManager.SHOW_FORCED);
+            if (remote != null && action.equals("keyboard")) {
+                remote.tapField(call.getFloat("x", 0.5f), call.getFloat("y", 0.5f));
             }
             call.resolve();
         });

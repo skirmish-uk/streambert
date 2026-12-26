@@ -12,7 +12,7 @@ import i18n from "./i18n";
 import ErrorBoundary from "./components/ErrorBoundary";
 import KeyboardShortcutsModal from "./components/KeyboardShortcutsModal";
 import WindowTitlebar from "./components/WindowTitlebar";
-import { storage, secureStorage, STORAGE_KEYS } from "./utils/storage";
+import { storage, secureStorage, isTv, STORAGE_KEYS } from "./utils/storage";
 import {
   applyAccentColor,
   applyTheme,
@@ -35,6 +35,7 @@ import SetupScreen from "./components/SetupScreen";
 import CloseConfirmModal from "./components/CloseConfirmModal";
 import UpdateModal from "./components/UpdateModal";
 import { useTvRemote } from "./utils/useTvRemote";
+import { tvBack } from "./utils/tvNav";
 import { dismissActiveOverlay } from "./utils/gamepadSpatialNav";
 import { useGamepadNav } from "./utils/useGamepadNav";
 
@@ -743,6 +744,9 @@ export default function App() {
     const handler = (e) => {
       const tvPlayer = window.electron?.tvPlayer;
       if (tvPlayer?.isFullscreen()) tvPlayer.exit();
+      else if (isTv() && tvBack()) {
+        // closed a small menu
+      }
       else if (showSearch) setShowSearch(false);
       else if (showUpdateModal) setShowUpdateModal(false);
       else if (dismissActiveOverlay()) {
@@ -756,7 +760,7 @@ export default function App() {
     return () => window.removeEventListener("streambert:android-back", handler);
   }, [showSearch, showUpdateModal, navStack, navigateBack]);
 
-  useTvRemote();
+  useTvRemote(navStack.length);
 
   // ── Controller / gamepad navigation ─────────────────────────────────────
   const [gamepadEnabled, setGamepadEnabled] = useState(

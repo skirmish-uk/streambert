@@ -13,6 +13,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebView;
 import android.widget.Toast;
 
@@ -27,6 +28,7 @@ class RemoteControl {
     private final float density;
     private Pointer pointer;
     private boolean hintShown;
+    private boolean keyboardReset;
     private final Runnable hideWhenIdle = this::hidePointer;
 
     RemoteControl(MainActivity activity, WebView web) {
@@ -122,6 +124,25 @@ class RemoteControl {
     void tapCenter() {
         View root = activity.getWindow().getDecorView();
         tap(root.getWidth() / 2f, root.getHeight() / 2f);
+    }
+
+    /**
+     * Once per launch. The system remembers a request to show the keyboard, even
+     * after a restart, and would open it again without a field to type into.
+     */
+    void resetKeyboard() {
+        if (keyboardReset) return;
+        keyboardReset = true;
+        InputMethodManager keyboard = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+        web.postDelayed(() -> keyboard.hideSoftInputFromWindow(web.getWindowToken(), 0), 300);
+    }
+
+    /** Taps a text field, given as a fraction of the page, which opens the keyboard. */
+    void tapField(float x, float y) {
+        int[] at = new int[2];
+        web.getLocationInWindow(at);
+        web.requestFocus();
+        tap(at[0] + x * web.getWidth(), at[1] + y * web.getHeight());
     }
 
     private void tap(float x, float y) {

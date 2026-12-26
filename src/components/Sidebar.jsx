@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { imgUrl } from "../utils/api";
-import { isAndroid } from "../utils/storage";
+import { isAndroid, isTv } from "../utils/storage";
 import { useSeasonalEvent } from "../components/seasonalEvents.jsx";
 import {
   StreambertLogo,
@@ -113,11 +113,11 @@ export default function Sidebar({
         {seasonalEvent && seasonalEvent.render()}
       </div>
 
-      {canGoBack && (
+      {canGoBack && !isTv() && (
         <SideBtn onClick={onBack} icon={<BackIcon />} label="Back (Ctrl+Z)" />
       )}
 
-      <SideBtn onClick={onSearch} icon={<SearchIcon />} label="Search  (⌘F)" />
+      <SideBtn onClick={onSearch} icon={<SearchIcon />} label={isAndroid ? "Search" : "Search  (⌘F)"} />
       <SideBtn
         active={page === "home"}
         onClick={() => onNavigate("home")}

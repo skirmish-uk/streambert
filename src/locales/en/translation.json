@@ -755,7 +755,10 @@
       "recommended": "Recommended for You",
       "trendingMovies": "Trending Movies",
       "trendingTV": "Trending Series",
-      "topRated": "Top Rated"
+      "topRated": "Top Rated",
+      "genreMovies": "{{genre}} Movies",
+      "genreTV": "{{genre}} Series",
+      "more": "More {{title}}"
     },
     "offline": {
       "title": "No internet connection",

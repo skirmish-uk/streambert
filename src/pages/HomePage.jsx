@@ -2,11 +2,12 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import MediaCard from "../components/MediaCard";
 import TrendingCarousel from "../components/TrendingCarousel";
+import DiscoverRows from "../components/DiscoverRows";
 import { PlayIcon, StarIcon } from "../components/Icons";
 import { imgUrl, tmdbFetch } from "../utils/api";
 import { useRatings, getRatingForItem } from "../utils/useRatings";
 import { isRestricted } from "../utils/ageRating";
-import { storage } from "../utils/storage";
+import { storage, isAndroid, isTv } from "../utils/storage";
 import { loadHomeLayout, loadHomeViewMode } from "../utils/homeLayout";
 
 /**
@@ -58,7 +59,9 @@ export default function HomePage({
   const [layout] = useState(() => loadHomeLayout());
   const { order: rowOrder, visible: rowVisible } = layout;
 
-  const [viewMode] = useState(() => loadHomeViewMode());
+  // On a TV every row is one line of posters: carousels are awkward with a remote
+  const [viewMode] = useState(() => (isTv() ? "list" : loadHomeViewMode()));
+  const gridClass = isTv() ? "cards-grid tv-row" : "cards-grid";
 
   // All items for batch ratings fetch
   const allItems = useMemo(
@@ -293,7 +296,7 @@ export default function HomePage({
           return (
             <div key="continue" className="section">
               <div className="section-title">{t("home.rows.continue")}</div>
-              <div className="cards-grid">
+              <div className={gridClass}>
                 {inProgress.map((item) => {
                   const pk =
                     item.media_type === "movie"
@@ -337,7 +340,7 @@ export default function HomePage({
                   title
                 )}
               </div>
-              <div className="cards-grid">
+              <div className={gridClass}>
                 {items.map((item) => {
                   const type = item.media_type === "tv" ? "tv" : "movie";
                   const rk = `${type}_${item.id}`;
@@ -438,6 +441,18 @@ export default function HomePage({
 
         return null;
       })}
+
+      {/* ── Everything else, loaded while scrolling ── */}
+      {isAndroid && !offline && !loading && apiKey && (
+        <DiscoverRows
+          apiKey={apiKey}
+          gridClass={gridClass}
+          onSelect={onSelect}
+          watched={watched}
+          onMarkWatched={onMarkWatched}
+          onMarkUnwatched={onMarkUnwatched}
+        />
+      )}
     </div>
   );
 }

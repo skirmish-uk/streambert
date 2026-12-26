@@ -145,6 +145,10 @@ export const clearFailoverSource = (epKey) => {
 export const isAndroid =
   typeof window !== "undefined" && !!window.electron?.isAndroid;
 
+/** Android TV / Fire TV. Known once src/android/bridge.js has asked the system. */
+export const isTv = () =>
+  isAndroid && document.documentElement.hasAttribute("data-tv");
+
 /** True when running inside Electron (contextBridge exposed). */
 export const isElectron =
   typeof window !== "undefined" && !!window.electron && !isAndroid;

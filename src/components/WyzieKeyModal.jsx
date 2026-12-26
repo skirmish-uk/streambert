@@ -73,6 +73,7 @@ export default function WyzieKeyModal({ onDone, onSkip }) {
 
   return (
     <div
+      className="dialog-overlay"
       style={{
         position: "fixed",
         inset: 0,

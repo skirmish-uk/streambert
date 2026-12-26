@@ -109,6 +109,7 @@ function SettingsSelect({ value, onChange, options, style }) {
       {/* Dropdown panel */}
       {open && (
         <div
+          data-tv-popup=""
           style={{
             position: "absolute",
             top: "calc(100% + 6px)",
@@ -129,6 +130,7 @@ function SettingsSelect({ value, onChange, options, style }) {
             return (
               <div
                 key={o.value}
+                data-tv-start={active ? "" : undefined}
                 onMouseDown={() => {
                   onChange(o.value);
                   setOpen(false);
@@ -182,6 +184,7 @@ function ResetConfirmDialog({ onConfirm, onCancel }) {
   const { t } = useTranslation();
   return (
     <div
+      className="dialog-overlay"
       style={{
         position: "fixed",
         inset: 0,
@@ -257,6 +260,8 @@ function ResetConfirmDialog({ onConfirm, onCancel }) {
             className="btn btn-ghost"
             style={{ flex: 1 }}
             onClick={onCancel}
+            data-gamepad-close=""
+            data-tv-start=""
           >
             {t("settings.common.cancel")}
           </button>
@@ -290,6 +295,7 @@ function ConfirmDialog({
   const { t } = useTranslation();
   return (
     <div
+      className="dialog-overlay"
       style={{
         position: "fixed",
         inset: 0,
@@ -357,6 +363,8 @@ function ConfirmDialog({
             className="btn btn-ghost"
             style={{ flex: 1 }}
             onClick={onCancel}
+            data-gamepad-close=""
+            data-tv-start=""
           >
             {t("settings.common.cancel")}
           </button>
@@ -3387,6 +3395,7 @@ function SettingsTopBar({ sectionRefs, contentRef }) {
 
           {navOpen && (
             <div
+              data-tv-popup="jump"
               style={{
                 position: "absolute",
                 top: "calc(100% + 6px)",

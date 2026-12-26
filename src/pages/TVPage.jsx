@@ -1097,6 +1097,18 @@ export default function TVPage({
     }
   }, [item.id, item.episode, currentSeasonEpisodes]);
 
+  // Where a TV remote starts on this page: the episode to continue with
+  const startEpisode = useMemo(() => {
+    const isWatched = (n) =>
+      !!watched?.[`tv_${item.id}_s${selectedSeason}e${n}`];
+    const from =
+      Number(item.season) === selectedSeason ? Number(item.episode) || 0 : 0;
+    const next = currentSeasonEpisodes.find(
+      (e) => e.episode_number >= from && !isWatched(e.episode_number),
+    );
+    return (next || currentSeasonEpisodes[0])?.episode_number;
+  }, [item.id, item.season, item.episode, selectedSeason, currentSeasonEpisodes, watched]);
+
   // ── Downloads lookup map: O(1) per episode instead of O(n) ───────────────
   const downloadsByEpisodeKey = useMemo(() => {
     const map = new Map();
@@ -2665,6 +2677,7 @@ export default function TVPage({
                         ep={ep}
                         itemId={item.id}
                         selectedSeason={selectedSeason}
+                        isStart={ep.episode_number === startEpisode}
                         epPct={progress[pk] || 0}
                         epWatched={!!watched?.[pk]}
                         playing={playing}
@@ -2770,6 +2783,7 @@ export default function TVPage({
 
 const EpisodeCard = memo(function EpisodeCard({
   ep,
+  isStart,
   itemId,
   selectedSeason,
   epPct,
@@ -2801,6 +2815,7 @@ const EpisodeCard = memo(function EpisodeCard({
           onContextMenu({ x: e.clientX, y: e.clientY, pk });
       }}
       style={epUnreleased ? { cursor: "default" } : undefined}
+      data-tv-start={isStart ? "" : undefined}
     >
       <div className="episode-thumb">
         {ep.still_path ? (

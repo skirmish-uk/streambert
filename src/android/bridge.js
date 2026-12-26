@@ -136,7 +136,15 @@
     },
     exit: () => root.removeAttribute("data-tv-fullscreen"),
     togglePointer: () => native("remote", { action: "pointer" }),
-    showKeyboard: () => native("remote", { action: "keyboard" }),
+    // A tap on the field: only then does the browser connect the keyboard to it
+    showKeyboard: () => {
+      const r = document.activeElement.getBoundingClientRect();
+      native("remote", {
+        action: "keyboard",
+        x: (r.left + r.width / 2) / innerWidth,
+        y: (r.top + r.height / 2) / innerHeight,
+      });
+    },
     // No video yet: the page is probably waiting for a click on its play button
     command: (cmd) => {
       const f = livePlayer();

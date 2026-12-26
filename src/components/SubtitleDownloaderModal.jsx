@@ -140,6 +140,7 @@ export default function SubtitleDownloaderModal({
   return (
     <>
       <div
+        className="dialog-overlay"
         style={{
           position: "fixed",
           inset: 0,

@@ -88,6 +88,12 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && remote != null) remote.resetKeyboard();
+    }
+
+    @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         return (remote != null && remote.onKey(event)) || super.dispatchKeyEvent(event);
     }

@@ -4198,6 +4198,53 @@ html[data-tv-fullscreen] :is(.sidebar, .main) *:not(.player-wrap, .player-wrap *
     animation-play-state: paused !important;
 }
 
-html[data-tv] .player-wrap:has(> .gamepad-focused) {
-    outline: 3px solid var(--red);
+/* TV remote: the selected item (src/utils/tvNav.js). White, because red already
+   means "current page", "playing" and so on. */
+html[data-tv] [data-tv-focus] {
+    outline: 3px solid #fff !important;
+    outline-offset: 3px;
+}
+
+html[data-tv] .player-wrap:has(> [data-tv-focus]) {
+    outline: 3px solid #fff;
+}
+
+html[data-tv] :is(.card, .episode-card, .saved-thumb, .sidebar-btn, .btn) {
+    transition: transform 0.12s ease-out;
+}
+
+html[data-tv] .card[data-tv-focus] {
+    transform: scale(1.05);
+    z-index: 1;
+}
+
+html[data-tv] :is(.main, .tv-row)::-webkit-scrollbar {
+    display: none;
+}
+
+/* One line of posters that scrolls sideways; padding leaves room for the frame */
+html[data-tv] .tv-row {
+    display: flex;
+    overflow-x: auto;
+    margin: -12px -48px;
+    padding: 12px 48px;
+}
+
+html[data-tv] .tv-row .card {
+    flex: 0 0 160px;
+}
+
+/* A remote cannot hover: show the names of the sidebar's buttons and the
+   buttons inside an item when they are selected */
+html[data-tv] .sidebar-btn[data-tv-focus] .tooltip,
+html[data-tv] :is(.history-remove-btn, .search-history-remove)[data-tv-focus] {
+    opacity: 1;
+}
+
+html[data-tv] .episode-desc-toggle {
+    display: none;
+}
+
+html[data-tv] .episode-card[data-tv-focus] .episode-desc {
+    -webkit-line-clamp: 6;
 }

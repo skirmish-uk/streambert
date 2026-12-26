@@ -755,7 +755,10 @@
       "recommended": "",
       "trendingMovies": "",
       "trendingTV": "",
-      "topRated": ""
+      "topRated": "",
+      "genreMovies": "Film: {{genre}}",
+      "genreTV": "Serie: {{genre}}",
+      "more": "Altro: {{title}}"
     },
     "offline": {
       "title": "",
