@@ -23,7 +23,10 @@ function withLanguage(path) {
 }
 
 export const imgUrl = (path, size = "w500") =>
-  path ? `${IMG_BASE}/${size}${path}` : null;
+  path
+    ? // "original" can be 4K, too much memory for a phone or TV stick
+      `${IMG_BASE}/${isAndroid && size === "original" ? "w1280" : size}${path}`
+    : null;
 
 // Global auth-error callback, registered by App on mount
 let _onAuthError = null;
@@ -211,8 +214,8 @@ const ALL_PLAYER_SOURCES = [
     supportsProgress: true,
     colorParam: "brandColor",
     langParam: "sub",
+    titleParam: "title", // shown as is, so it needs the real title
     params: {
-      title: "true",
       hide: "next,episodes,cast",
     },
     movieUrl: (id) => `https://embed.vidrift.net/embed/movie/${id}`,
@@ -317,6 +320,7 @@ export const getSourceUrl = (
   // Optional: accent hex (with or without #) and subtitle ISO lang code
   accentColor = null,
   subtitleLang = null,
+  title = null,
 ) => {
   const src =
     PLAYER_SOURCES.find((s) => s.id === sourceId) ?? PLAYER_SOURCES[0];
@@ -340,6 +344,10 @@ export const getSourceUrl = (
 
   if (subtitleLang && src.langParam) {
     url.searchParams.set(src.langParam, subtitleLang);
+  }
+
+  if (title && src.titleParam) {
+    url.searchParams.set(src.titleParam, title);
   }
 
   Object.entries(extraParams).forEach(([key, value]) => {

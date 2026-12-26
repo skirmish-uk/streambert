@@ -1040,6 +1040,7 @@ export default function TVPage({
       {},
       playerAccentColor,
       playerSubLang,
+      item.name || item.title,
     );
   }, [
     isAnime,
@@ -1054,6 +1055,8 @@ export default function TVPage({
     playerEp,
     playerAccentColor,
     playerSubLang,
+    item.name,
+    item.title,
   ]);
 
   // ── Memoized current season episodes ──────────────────────────────────────

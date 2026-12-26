@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.SystemClock;
+import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -61,14 +62,16 @@ class RemoteControl {
     boolean onKey(KeyEvent event) {
         String key = name(event.getKeyCode());
         if (key == null) return false;
-        if (event.getAction() != KeyEvent.ACTION_DOWN) return true;
+        if (event.getAction() != KeyEvent.ACTION_DOWN) {
+            if (pointer != null) pointer.release(key);
+            return true;
+        }
         int repeat = event.getRepeatCount();
         boolean direction = key.equals("up") || key.equals("down") || key.equals("left") || key.equals("right");
 
         if (pointer != null) keepPointer();
         if (pointer != null && direction) {
-            pointer.move(key, repeat);
-            mouse(MotionEvent.ACTION_HOVER_MOVE, 0); // players show their controls on mouse movement
+            pointer.press(key);
         } else if (pointer != null && (key.equals("rewind") || key.equals("forward"))) {
             mouse(MotionEvent.ACTION_SCROLL, key.equals("rewind") ? 1 : -1); // long menus
         } else if (repeat > 0 && (!direction || repeat % 3 != 0)) {
@@ -94,7 +97,7 @@ class RemoteControl {
         pointer = new Pointer(activity);
         ((ViewGroup) activity.getWindow().getDecorView()).addView(
             pointer,
-            new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            new ViewGroup.LayoutParams(pointer.size(), pointer.size())
         );
         mouse(MotionEvent.ACTION_HOVER_MOVE, 0);
         keepPointer();
@@ -151,9 +154,26 @@ class RemoteControl {
         event.recycle();
     }
 
-    private class Pointer extends View {
+    /**
+     * A small dot that glides while a direction is held. Only the dot moves (no
+     * full-screen repaint), once per display frame.
+     */
+    private class Pointer extends View implements Choreographer.FrameCallback {
+
+        private static final float START_SPEED = 220; // dp per second
+        private static final float TOP_SPEED = 900;
+        private static final float RAMP_SECONDS = 0.8f;
+        private static final int RADIUS = 9; // dp
 
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private String held; // direction being held, or null
+        private long heldSince;
+        private long lastKey;
+        private long lastFrame;
+        private long lastHover;
+        private float vx;
+        private float vy;
+        private boolean running;
         float x;
         float y;
 
@@ -162,25 +182,79 @@ class RemoteControl {
             View root = activity.getWindow().getDecorView();
             x = root.getWidth() / 2f;
             y = root.getHeight() / 2f;
+            place();
         }
 
-        void move(String key, int repeat) {
-            float step = density * Math.min(10 + repeat * 2, 36);
-            if (key.equals("left")) x -= step;
-            if (key.equals("right")) x += step;
-            if (key.equals("up")) y -= step;
-            if (key.equals("down")) y += step;
-            x = Math.max(0, Math.min(getWidth() - 1, x));
-            y = Math.max(0, Math.min(getHeight() - 1, y));
-            invalidate();
+        int size() {
+            return Math.round(2 * RADIUS * density);
+        }
+
+        private void place() {
+            setTranslationX(x - size() / 2f);
+            setTranslationY(y - size() / 2f);
+        }
+
+        void press(String key) {
+            long now = SystemClock.uptimeMillis();
+            lastKey = now;
+            if (key.equals(held)) return;
+            if (held == null) heldSince = now;
+            held = key;
+            // Start at once, so that a short press still moves the dot a little
+            vx = START_SPEED * dirX();
+            vy = START_SPEED * dirY();
+            if (running) return;
+            running = true;
+            lastFrame = 0;
+            Choreographer.getInstance().postFrameCallback(this);
+        }
+
+        void release(String key) {
+            if (key.equals(held)) held = null;
+        }
+
+        private int dirX() {
+            return "left".equals(held) ? -1 : "right".equals(held) ? 1 : 0;
+        }
+
+        private int dirY() {
+            return "up".equals(held) ? -1 : "down".equals(held) ? 1 : 0;
+        }
+
+        @Override
+        public void doFrame(long nanos) {
+            if (pointer != this) return;
+            long now = SystemClock.uptimeMillis();
+            float dt = lastFrame == 0 ? 1 / 60f : Math.min((nanos - lastFrame) / 1e9f, 0.05f);
+            lastFrame = nanos;
+            if (now - lastKey > 800) held = null; // the key-up never arrived
+
+            float ramp = Math.min((now - heldSince) / 1000f / RAMP_SECONDS, 1);
+            float speed = START_SPEED + (TOP_SPEED - START_SPEED) * ramp * ramp;
+            float ease = Math.min(1, dt * 18);
+            vx += (speed * dirX() - vx) * ease;
+            vy += (speed * dirY() - vy) * ease;
+            View root = activity.getWindow().getDecorView();
+            x = Math.max(0, Math.min(root.getWidth() - 1, x + vx * density * dt));
+            y = Math.max(0, Math.min(root.getHeight() - 1, y + vy * density * dt));
+            place();
+
+            running = held != null || Math.abs(vx) + Math.abs(vy) > 8;
+            // The page needs to follow the dot, but not on every frame
+            if (!running || now - lastHover > 100) {
+                lastHover = now;
+                mouse(MotionEvent.ACTION_HOVER_MOVE, 0);
+            }
+            if (running) Choreographer.getInstance().postFrameCallback(this);
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
+            float c = getWidth() / 2f;
             paint.setColor(Color.WHITE);
-            canvas.drawCircle(x, y, 9 * density, paint);
+            canvas.drawCircle(c, c, c, paint);
             paint.setColor(Color.parseColor("#e50914"));
-            canvas.drawCircle(x, y, 6 * density, paint);
+            canvas.drawCircle(c, c, c * 2 / 3, paint);
         }
     }
 }

@@ -4177,6 +4177,27 @@ html[data-tv-fullscreen] .player-wrap .player-overlay-group {
     display: none;
 }
 
+/* Rounded corners make hardware-layer video disappear, see player-agent.js */
+html[data-tv] .player-wrap {
+    border-radius: 0;
+}
+
+/* Costly on a TV stick's GPU. The logo's snow alone redraws the page at 60 fps. */
+html[data-tv] .sidebar-logo * {
+    animation: none !important;
+}
+
+html[data-tv] *,
+html[data-tv] *::before,
+html[data-tv] *::after {
+    backdrop-filter: none !important;
+}
+
+/* Nothing behind the full-screen player needs to redraw */
+html[data-tv-fullscreen] :is(.sidebar, .main) *:not(.player-wrap, .player-wrap *) {
+    animation-play-state: paused !important;
+}
+
 html[data-tv] .player-wrap:has(> .gamepad-focused) {
     outline: 3px solid var(--red);
 }

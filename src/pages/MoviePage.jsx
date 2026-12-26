@@ -186,6 +186,7 @@ export default function MoviePage({
       {},
       playerAccentColor,
       playerSubLang,
+      item.title || item.name,
     );
   }, [
     isAnime,
@@ -195,6 +196,8 @@ export default function MoviePage({
     srcId.id,
     playerAccentColor,
     playerSubLang,
+    item.name,
+    item.title,
   ]);
   const [downloaderFolder, setDownloaderFolder] = useState(
     () => storage.get("downloaderFolder") || "",

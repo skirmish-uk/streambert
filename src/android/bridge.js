@@ -100,6 +100,9 @@
       if (key !== "sandbox") setAttribute.call(this, key, value);
       if (tv && key === "partition" && value === "persist:player") {
         setAttribute.call(this, "data-tv-player", "1");
+        // Already fills the screen; the players' own fullscreen misplaces the video
+        this.allow = "autoplay; encrypted-media";
+        this.allowFullscreen = false;
         setTimeout(tvPlayer.enter); // once React has inserted it
       }
     };

@@ -62,7 +62,8 @@ public class MainActivity extends BridgeActivity {
 
         blocker = new HostBlocker(readAsset("public/blocked-hosts.txt"));
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(web, readAsset("player-agent.js"), Collections.singleton("*"));
+            String agent = readAsset("player-agent.js").replace("const TV = false", "const TV = " + (remote != null));
+            WebViewCompat.addDocumentStartJavaScript(web, agent, Collections.singleton("*"));
         }
         bridge.setWebViewClient(new PlayerWebViewClient(bridge));
         chrome = new PlayerChromeClient(bridge);

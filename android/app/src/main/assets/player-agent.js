@@ -3,6 +3,7 @@
 (() => {
   if (window === window.top) return;
   const APP = "https://localhost";
+  const TV = false; // set by MainActivity.java
   const reply = (id, data) =>
     window.top.postMessage({ __sb: "reply", id, ...data }, APP);
 
@@ -25,6 +26,32 @@
     };
     return w;
   };
+
+  // The Fire TV WebView shows video on a hardware layer behind the page. It
+  // cannot clip or fade that layer: with a rounded or translucent parent the
+  // picture disappears (white or black, sound still playing).
+  const FLAT = "data-sb-flat";
+  let styled = false;
+  function flatten(el) {
+    if (!styled) {
+      styled = true;
+      const sheet = new CSSStyleSheet(); // not subject to the page's CSP
+      sheet.replaceSync(
+        `[${FLAT}]{border-radius:0!important;clip-path:none!important;opacity:1!important;` +
+          "filter:none!important;mix-blend-mode:normal!important;-webkit-mask:none!important}",
+      );
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    }
+    for (; el; el = el.parentElement) el.setAttribute(FLAT, "");
+    if (window.parent !== window.top) window.parent.postMessage({ __sb: "flat" }, "*");
+  }
+  if (TV)
+    for (const type of ["loadeddata", "playing"])
+      document.addEventListener(
+        type,
+        (e) => e.target instanceof HTMLVideoElement && flatten(e.target),
+        true,
+      );
 
   function progress() {
     const p = window.meinecloudPlayer;
@@ -73,6 +100,9 @@
       }
       for (let i = 0; i < window.frames.length; i++)
         window.frames[i].postMessage(m, "*");
+    } else if (m.__sb === "flat" && TV) {
+      const frame = [...document.querySelectorAll("iframe")].find((f) => f.contentWindow === e.source);
+      if (frame) flatten(frame);
     } else if (m.__sb === "eval" && e.source === window.top && e.origin === APP) {
       try {
         const value = await (0, eval)(m.code);
