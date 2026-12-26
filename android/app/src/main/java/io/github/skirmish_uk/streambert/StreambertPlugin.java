@@ -48,7 +48,7 @@ public class StreambertPlugin extends Plugin {
         call.resolve(new JSObject().put("version", BuildConfig.VERSION_NAME).put("tv", RemoteControl.isTv(getContext())));
     }
 
-    /** TV only: "pointer" (toggle), "tap" (screen centre) or "keyboard". */
+    /** TV only: "pointer" (toggle), "tap" (screen centre), "hint" or "keyboard". */
     @PluginMethod
     public void remote(PluginCall call) {
         String action = call.getString("action", "");
@@ -56,6 +56,7 @@ public class StreambertPlugin extends Plugin {
             RemoteControl remote = ((MainActivity) getActivity()).remote;
             if (remote != null && action.equals("pointer")) remote.togglePointer();
             if (remote != null && action.equals("tap")) remote.tapCenter();
+            if (remote != null && action.equals("hint")) remote.showHint();
             if (action.equals("keyboard")) {
                 InputMethodManager keyboard = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
                 getBridge().getWebView().requestFocus();

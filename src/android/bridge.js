@@ -126,7 +126,11 @@
   const root = document.documentElement;
   const tvPlayer = {
     isFullscreen: () => root.hasAttribute("data-tv-fullscreen") && !!livePlayer(),
-    enter: () => livePlayer() && root.setAttribute("data-tv-fullscreen", "1"),
+    enter: () => {
+      if (!livePlayer()) return;
+      root.setAttribute("data-tv-fullscreen", "1");
+      native("remote", { action: "hint" });
+    },
     exit: () => root.removeAttribute("data-tv-fullscreen"),
     togglePointer: () => native("remote", { action: "pointer" }),
     showKeyboard: () => native("remote", { action: "keyboard" }),

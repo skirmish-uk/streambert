@@ -20,7 +20,8 @@ const PLAYER_KEYS = {
  * RemoteControl.java through src/android/bridge.js.
  *
  *  Menus:  D-pad moves the focus, OK activates it
- *  Player: OK play/pause, Left/Right seek, Menu toggles an on-screen pointer
+ *  Player: OK play/pause, Left/Right seek, Up/Down or Menu shows an on-screen
+ *          pointer for the player's own buttons (audio, subtitles, quality)
  */
 export function useTvRemote() {
   useEffect(() => {
@@ -28,7 +29,7 @@ export function useTvRemote() {
     if (!player) return;
 
     const onKey = ({ detail: key }) => {
-      if (key === "menu") {
+      if (key === "menu" || (player.isFullscreen() && /^(up|down)$/.test(key))) {
         player.togglePointer();
       } else if (player.isFullscreen() || !/^(up|down|left|right|center)$/.test(key)) {
         if (PLAYER_KEYS[key]) player.command(PLAYER_KEYS[key]);

@@ -151,6 +151,8 @@ export function dismissActiveOverlay() {
 
 function pickInitial(candidates) {
   if (candidates.length === 0) return null;
+  // Continue from a field the page focused itself (setup screen, search)
+  if (candidates.includes(document.activeElement)) return document.activeElement;
   let best = null;
   let bestScore = Infinity;
   for (const el of candidates) {
@@ -175,10 +177,11 @@ export function moveGamepadFocus(direction) {
   const candidates = getCandidates();
   if (candidates.length === 0) return;
 
-  const from = getGamepadFocus();
+  let from = getGamepadFocus();
   if (!from || !candidates.includes(from)) {
-    setGamepadFocus(pickInitial(candidates));
-    return;
+    from = pickInitial(candidates);
+    setGamepadFocus(from);
+    if (!from.matches("input, textarea")) return;
   }
 
   const fromRect = from.getBoundingClientRect();

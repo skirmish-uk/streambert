@@ -13,6 +13,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import android.widget.Toast;
 
 /**
  * TV remote support. Keys go to the web app (src/utils/useTvRemote.js), or move
@@ -24,6 +25,8 @@ class RemoteControl {
     private final WebView web;
     private final float density;
     private Pointer pointer;
+    private boolean hintShown;
+    private final Runnable hideWhenIdle = this::hidePointer;
 
     RemoteControl(MainActivity activity, WebView web) {
         this.activity = activity;
@@ -62,8 +65,12 @@ class RemoteControl {
         int repeat = event.getRepeatCount();
         boolean direction = key.equals("up") || key.equals("down") || key.equals("left") || key.equals("right");
 
+        if (pointer != null) keepPointer();
         if (pointer != null && direction) {
             pointer.move(key, repeat);
+            mouse(MotionEvent.ACTION_HOVER_MOVE, 0); // players show their controls on mouse movement
+        } else if (pointer != null && (key.equals("rewind") || key.equals("forward"))) {
+            mouse(MotionEvent.ACTION_SCROLL, key.equals("rewind") ? 1 : -1); // long menus
         } else if (repeat > 0 && (!direction || repeat % 3 != 0)) {
             return true;
         } else if (pointer != null && key.equals("center")) {
@@ -75,6 +82,7 @@ class RemoteControl {
     }
 
     boolean hidePointer() {
+        web.removeCallbacks(hideWhenIdle);
         if (pointer == null) return false;
         ((ViewGroup) pointer.getParent()).removeView(pointer);
         pointer = null;
@@ -88,6 +96,24 @@ class RemoteControl {
             pointer,
             new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         );
+        mouse(MotionEvent.ACTION_HOVER_MOVE, 0);
+        keepPointer();
+    }
+
+    private void keepPointer() {
+        web.removeCallbacks(hideWhenIdle);
+        web.postDelayed(hideWhenIdle, 15000);
+    }
+
+    /** Once per launch, when the player first opens. */
+    void showHint() {
+        if (hintShown) return;
+        hintShown = true;
+        Toast.makeText(
+            activity,
+            "OK: play/pause   \u25C0 \u25B6: skip   \u25B2 \u25BC: pointer for audio, subtitles and settings",
+            Toast.LENGTH_LONG
+        ).show();
     }
 
     void tapCenter() {
@@ -105,6 +131,23 @@ class RemoteControl {
         MotionEvent event = MotionEvent.obtain(down, now, action, x, y, 0);
         event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
         activity.dispatchTouchEvent(event);
+        event.recycle();
+    }
+
+    private void mouse(int action, float scroll) {
+        MotionEvent.PointerProperties id = new MotionEvent.PointerProperties();
+        id.toolType = MotionEvent.TOOL_TYPE_MOUSE;
+        MotionEvent.PointerCoords at = new MotionEvent.PointerCoords();
+        at.x = pointer.x;
+        at.y = pointer.y;
+        at.setAxisValue(MotionEvent.AXIS_VSCROLL, scroll);
+        long now = SystemClock.uptimeMillis();
+        MotionEvent event = MotionEvent.obtain(
+            now, now, action, 1,
+            new MotionEvent.PointerProperties[] { id }, new MotionEvent.PointerCoords[] { at },
+            0, 0, 1, 1, 0, 0, InputDevice.SOURCE_MOUSE, 0
+        );
+        activity.dispatchGenericMotionEvent(event);
         event.recycle();
     }
 
