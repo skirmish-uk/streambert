@@ -706,6 +706,7 @@
     "viewLog": ""
   },
   "movie": {
+    "related": "Películas similares",
     "localPlayerFailed": "",
     "notFoundOnHiAnime": "",
     "genericError": "",

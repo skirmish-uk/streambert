@@ -63,6 +63,7 @@ import { useBlockedStats } from "../utils/useBlockedStats";
 import {
   storage,
   STORAGE_KEYS,
+  isTv,
   getFailoverSource,
   setFailoverSource,
   clearFailoverSource,
@@ -85,6 +86,8 @@ import {
 } from "../utils/playerGamepadScript";
 import { useSourceId } from "../utils/useSourceId";
 import { setPlayerGamepadActive } from "../utils/gamepadPlayerState";
+import { useTvPlayer } from "../utils/useTvPlayer";
+import TvSourceButtons from "../components/TvSourceButtons";
 import HiAnimeLoader from "../components/HiAnimeLoader";
 
 // ── Partial-circle progress icon (cached per pct tier) ───────────────────────
@@ -1713,6 +1716,11 @@ export default function TVPage({
     storage.set("downloaderFolder", folder);
   }, []);
 
+  useTvPlayer(playing, () => {
+    resetAutoplay(); // or the next episode would start after leaving
+    setPlaying(false);
+  });
+
   // Intercept fullscreen requests from embedded players (vidsrc / 2embed use
   // the native Fullscreen API which would otherwise fullscreen the entire app).
   // Videasy and HiAnime handle fullscreen internally via CSS, skip those.
@@ -1870,6 +1878,29 @@ export default function TVPage({
                         <TrailerIcon /> {t("tv.trailer")}
                       </button>
                     ))}
+                  {isTv() && !restricted && (
+                    <TvSourceButtons
+                      sources={PLAYER_SOURCES.filter((s) => !s.movieOnly)}
+                      source={playerSource}
+                      onSource={(id) => {
+                        if (selectedEp)
+                          clearFailoverSource(
+                            `tv_${item.id}_s${selectedSeason}_e${selectedEp.episode_number}_${dubMode}`,
+                          );
+                        setPlayerSource(id);
+                        storage.set(STORAGE_KEYS.PLAYER_SOURCE, id);
+                      }}
+                      dubMode={
+                        isAsync || (isAnime && sourceSupportsAnime(playerSource))
+                          ? dubMode
+                          : null
+                      }
+                      onDubMode={(mode) => {
+                        setDubMode(mode);
+                        storage.set(STORAGE_KEYS.HIANIME_DUB_MODE, mode);
+                      }}
+                    />
+                  )}
                   <button
                     className="btn btn-secondary"
                     onClick={() => setShowCast(true)}
@@ -1880,7 +1911,7 @@ export default function TVPage({
                     {isSaved ? <BookmarkFillIcon /> : <BookmarkIcon />}
                     {isSaved ? t("tv.saved") : t("common.save")}
                   </button>
-                  <button className="btn btn-ghost" onClick={onBack}>
+                  <button className="btn btn-ghost tv-hide" onClick={onBack}>
                     <BackIcon /> {t("tv.back")}
                   </button>
                 </div>
@@ -2816,6 +2847,9 @@ const EpisodeCard = memo(function EpisodeCard({
       }}
       style={epUnreleased ? { cursor: "default" } : undefined}
       data-tv-start={isStart ? "" : undefined}
+      data-tv-last-played={
+        selectedEpNumber === ep.episode_number ? "" : undefined
+      }
     >
       <div className="episode-thumb">
         {ep.still_path ? (

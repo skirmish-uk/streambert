@@ -4193,6 +4193,11 @@ html[data-tv] *::after {
     backdrop-filter: none !important;
 }
 
+/* The remote has its own Back button */
+html[data-tv] .detail-actions .tv-hide {
+    display: none;
+}
+
 /* Nothing behind the full-screen player needs to redraw */
 html[data-tv-fullscreen] :is(.sidebar, .main) *:not(.player-wrap, .player-wrap *) {
     animation-play-state: paused !important;

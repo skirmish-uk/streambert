@@ -54,6 +54,7 @@ import MediaCard from "../components/MediaCard";
 import {
   storage,
   STORAGE_KEYS,
+  isTv,
   getFailoverSource,
   setFailoverSource,
   clearFailoverSource,
@@ -74,6 +75,9 @@ import {
 } from "../utils/playerGamepadScript";
 import { useSourceId } from "../utils/useSourceId";
 import { setPlayerGamepadActive } from "../utils/gamepadPlayerState";
+import { useTvPlayer } from "../utils/useTvPlayer";
+import TvSourceButtons from "../components/TvSourceButtons";
+import RelatedMovies from "../components/RelatedMovies";
 import HiAnimeLoader from "../components/HiAnimeLoader";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
@@ -728,6 +732,8 @@ export default function MoviePage({
     onHistory({ ...d, media_type: "movie" });
   }, [d, onHistory]);
 
+  useTvPlayer(playing, () => setPlaying(false));
+
   // Intercept fullscreen requests from embedded players (vidsrc / 2embed use
   // the native Fullscreen API which would otherwise fullscreen the entire app).
   // Videasy and HiAnime handle fullscreen internally via CSS, skip those.
@@ -934,6 +940,27 @@ export default function MoviePage({
                     <TrailerIcon /> {t("movie.trailer")}
                   </button>
                 ))}
+              {isTv() && !restricted && !isUnreleased && (
+                <TvSourceButtons
+                  sources={PLAYER_SOURCES}
+                  source={playerSource}
+                  onSource={(id) => {
+                    clearFailoverSource(`movie_${item.id}_${dubMode}`);
+                    setPlayerSource(id);
+                    storage.set(STORAGE_KEYS.PLAYER_SOURCE, id);
+                  }}
+                  dubMode={
+                    sourceIsAsync(playerSource) ||
+                    (isAnime && sourceSupportsAnime(playerSource))
+                      ? dubMode
+                      : null
+                  }
+                  onDubMode={(mode) => {
+                    setDubMode(mode);
+                    storage.set(STORAGE_KEYS.HIANIME_DUB_MODE, mode);
+                  }}
+                />
+              )}
               <button
                 className="btn btn-secondary"
                 onClick={() => setShowCast(true)}
@@ -974,7 +1001,7 @@ export default function MoviePage({
                     )}
                   </>
                 ))}
-              <button className="btn btn-ghost" onClick={onBack}>
+              <button className="btn btn-ghost tv-hide" onClick={onBack}>
                 <BackIcon /> {t("movie.back")}
               </button>
             </div>
@@ -1377,6 +1404,20 @@ export default function MoviePage({
             })}
           </div>
         </div>
+      )}
+
+      {/* Android app only */}
+      {window.electron?.tvPlayer && onSelect && (
+        <RelatedMovies
+          id={item.id}
+          apiKey={apiKey}
+          exclude={collection?.parts}
+          onSelect={onSelect}
+          progress={progress}
+          watched={watched}
+          onMarkWatched={onMarkWatched}
+          onMarkUnwatched={onMarkUnwatched}
+        />
       )}
 
       {showTrailer && trailerKey && (

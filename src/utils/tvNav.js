@@ -339,7 +339,7 @@ export function startTvNav() {
     if (records.some((r) => r.attributeName === "data-tv-fullscreen")) {
       if (playerOpen()) return;
       // Back from the player: continue from the episode that was playing
-      const playing = document.querySelector(".episode-card.playing");
+      const playing = document.querySelector("[data-tv-last-played]");
       if (playing) select(playing, { behavior: "auto" });
       else if (current?.isConnected) select(current, { behavior: "auto" });
     }

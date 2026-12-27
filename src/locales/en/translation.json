@@ -706,6 +706,7 @@
     "viewLog": "View Log"
   },
   "movie": {
+    "related": "More like this",
     "localPlayerFailed": "Failed to start local player",
     "notFoundOnHiAnime": "Movie not found on HiAnime",
     "genericError": "Error",

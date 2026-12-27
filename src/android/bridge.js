@@ -134,7 +134,11 @@
       root.setAttribute("data-tv-fullscreen", "1");
       native("remote", { action: "hint" });
     },
-    exit: () => root.removeAttribute("data-tv-fullscreen"),
+    // The page that opened the player closes it (src/utils/useTvPlayer.js)
+    exit: () => {
+      window.dispatchEvent(new Event("streambert:tv-player-exit"));
+      root.removeAttribute("data-tv-fullscreen");
+    },
     togglePointer: () => native("remote", { action: "pointer" }),
     // A tap on the field: only then does the browser connect the keyboard to it
     showKeyboard: () => {
